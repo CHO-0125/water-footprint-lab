@@ -1,0 +1,121 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#193f37">
+  <meta name="description" content="국내 식재료의 물발자국을 계산하고 반도체 제품 인증값과 사업장 물수지를 살펴보는 도시환경수문학 실습 앱">
+  <title>물발자국 계산기 · 도시환경수문학</title>
+  <link rel="icon" type="image/png" href="./icons/icon-192.png">
+  <link rel="apple-touch-icon" href="./icons/apple-touch.png">
+  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="stylesheet" href="./styles.css">
+  <script type="module" src="./app.js"></script>
+</head>
+<body>
+  <a class="skip-link" href="#content">본문으로 이동</a>
+  <header class="masthead">
+    <div class="wrap masthead-inner">
+      <div class="course"><img src="./icons/icon-192.png" width="38" height="38" alt=""><strong>도시환경수문학</strong></div>
+      <span class="university">국립금오공과대학교</span>
+    </div>
+  </header>
+  <main id="content" class="wrap" tabindex="-1">
+    <h1>물발자국 계산기</h1>
+    <p id="intro" class="intro">식재료의 중량을 바꾸며 국내 재배 단계에서 소비된 물의 양을 살펴보세요.</p>
+    <div class="tabs" role="tablist" aria-label="실습 선택">
+      <button id="tab-food" type="button" role="tab" aria-selected="true" aria-controls="food-panel">학식 식재료 계산</button>
+      <button id="tab-industry" type="button" role="tab" aria-selected="false" aria-controls="industry-panel" tabindex="-1">반도체 사례</button>
+    </div>
+    <noscript><p class="notice">계산기를 사용하려면 브라우저에서 JavaScript를 켜 주세요.</p></noscript>
+    <section id="food-panel" class="tab-panel" role="tabpanel" aria-labelledby="tab-food">
+      <p id="food-load" role="status" class="notice">식재료 자료를 불러오는 중입니다.</p>
+      <div class="workbench">
+        <section class="card controls" aria-labelledby="food-input-title">
+          <h2 id="food-input-title">식재료와 중량</h2>
+          <label for="food-select">식재료</label>
+          <select id="food-select" disabled></select>
+          <label for="mass">조리 전 중량</label>
+          <div class="unit-input"><input id="mass" type="number" min="0" step="any" inputmode="decimal" value="100" aria-describedby="mass-unit mass-error"><span id="mass-unit">g</span></div>
+          <p class="field-error" id="mass-error" aria-live="polite"></p>
+          <div class="scope"><span>산정 범위</span><strong id="food-scope">—</strong></div>
+        </section>
+        <section class="result-card" aria-labelledby="food-total-title" aria-live="polite" aria-atomic="true">
+          <h2 id="food-total-title">녹색+청색 소계</h2>
+          <div class="big-value"><strong id="food-total">—</strong><span id="food-total-unit" hidden>L</span></div>
+          <div class="proportion" aria-hidden="true"><i id="green-segment"></i><i id="blue-segment"></i></div>
+          <dl class="metrics">
+            <div><dt><i class="dot green"></i>녹색</dt><dd id="green-result">—</dd></div>
+            <div><dt><i class="dot blue"></i>청색</dt><dd id="blue-result">—</dd></div>
+            <div><dt><i class="dot grey"></i>회색</dt><dd id="grey-result">—</dd></div>
+          </dl>
+        </section>
+      </div>
+      <div class="detail-grid">
+        <section class="card" aria-labelledby="food-equation-title">
+          <h2 id="food-equation-title">계산 과정</h2>
+          <p class="subtext">조리 전 중량(kg) × 품목별 계수(L/kg)</p>
+          <dl class="equations">
+            <div><dt>녹색</dt><dd id="green-equation">—</dd></div>
+            <div><dt>청색</dt><dd id="blue-equation">—</dd></div>
+            <div><dt>회색</dt><dd id="grey-equation">—</dd></div>
+          </dl>
+          <p class="subtext">소계는 녹색·청색 값을 더한 뒤 반올림합니다.</p>
+        </section>
+        <section class="card" aria-labelledby="food-source-title">
+          <h2 id="food-source-title">적용 자료</h2>
+          <p class="source-name" id="food-source-name">—</p>
+          <dl class="metadata">
+            <dt>생산지역 · 발표연도</dt><dd id="food-region-year">—</dd>
+            <dt>원문 단위 · 표 위치</dt><dd id="food-locator">—</dd>
+          </dl>
+          <a id="food-link" class="source-link" target="_blank" rel="noopener noreferrer" hidden>원자료 열기 <span aria-hidden="true">↗</span></a>
+        </section>
+      </div>
+      <details class="definitions">
+        <summary>녹색·청색·회색 물발자국의 의미</summary>
+        <dl class="glossary">
+          <div><dt>녹색</dt><dd>작물이 소비한 빗물 유래 토양수분의 양입니다.</dd></div>
+          <div><dt>청색</dt><dd>생산 과정에서 소비된 지표수와 지하수의 양입니다.</dd></div>
+          <div><dt>회색</dt><dd>오염물질을 수질 기준 이내로 희석하는 데 필요한 물의 양입니다.</dd></div>
+        </dl>
+      </details>
+    </section>
+    <section id="industry-panel" class="tab-panel" role="tabpanel" aria-labelledby="tab-industry" hidden>
+      <p id="product-load" role="status" class="notice">제품 자료를 불러오는 중입니다.</p>
+      <div class="workbench">
+        <section class="card controls" aria-labelledby="product-input-title">
+          <h2 id="product-input-title">제품별 인증값</h2>
+          <label for="product-select">인증 제품</label><select id="product-select" disabled></select>
+          <label for="quantity">제품 수량</label>
+          <div class="unit-input"><input id="quantity" type="number" min="0" step="1" inputmode="numeric" value="1" aria-describedby="quantity-unit quantity-error"><span id="quantity-unit">개</span></div>
+          <p class="field-error" id="quantity-error" aria-live="polite"></p>
+        </section>
+        <section class="result-card product-result" aria-labelledby="product-total-title" aria-live="polite" aria-atomic="true">
+          <h2 id="product-total-title">선택한 제품 수량에 해당하는 인증값</h2>
+          <div class="big-value"><strong id="product-total">—</strong><span id="product-total-unit"></span></div>
+          <p class="result-equation" id="product-equation">—</p>
+        </section>
+      </div>
+      <section class="card product-source" aria-labelledby="product-source-title">
+        <div><h2 id="product-source-title">인증 자료</h2><p class="source-name" id="product-model">—</p>
+          <p class="subtext" id="product-source-name"></p></div>
+        <div><dl class="metadata"><dt>인증연도</dt><dd id="product-year">—</dd><dt>원문 인증값 · 단위</dt><dd id="product-factor">—</dd></dl>
+          <div class="link-row"><a id="product-link" class="source-link" target="_blank" rel="noopener noreferrer" hidden>발표 원문 <span aria-hidden="true">↗</span></a><a id="product-table-link" class="source-link" target="_blank" rel="noopener noreferrer" hidden>제품별 수치표 <span aria-hidden="true">↗</span></a></div>
+        </div>
+      </section>
+      <section class="card balance" aria-labelledby="balance-title">
+        <div class="balance-heading"><div><h2 id="balance-title">국내 사업장 물수지</h2><p class="subtext">SK하이닉스 국내 사업장 전체 · 2025년 · 천 m³/년</p></div>
+          <a class="source-link" href="https://sustainability.skhynix.com/datacenter/detail/P003" target="_blank" rel="noopener noreferrer">수자원 공시 <span aria-hidden="true">↗</span></a></div>
+        <div class="balance-flow"><div><span>연간 취수량</span><strong id="withdrawn">83,502</strong></div><span aria-hidden="true">−</span><div><span>연간 방류량</span><strong id="discharged">66,936</strong></div></div>
+        <form id="balance-form" novalidate>
+          <label for="balance-guess">취수량에서 방류량을 뺀 소비량은 얼마인가요?</label>
+          <div class="answer-row"><div class="unit-input"><input id="balance-guess" type="text" inputmode="numeric" autocomplete="off" placeholder="계산한 값" aria-describedby="balance-unit"><span id="balance-unit">천 m³/년</span></div><button type="submit" class="primary">검산하기</button></div>
+          <p id="balance-feedback" class="feedback" role="status"></p>
+        </form>
+        <details class="disclosure"><summary>공시 소비량 확인</summary><p><strong id="reported-consumption">16,566</strong>천 m³/년 · 수자원 공시의 ‘국내’ 행, ‘2025’ 열</p></details>
+      </section>
+    </section>
+  </main>
+</body>
+</html>

@@ -1,0 +1,26 @@
+{
+  "id": "./",
+  "name": "도시환경수문학 물발자국 계산기",
+  "short_name": "물발자국",
+  "description": "국내 식재료와 반도체 사례를 살펴보는 물발자국 실습",
+  "lang": "ko",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#f5f5ed",
+  "theme_color": "#193f37",
+  "icons": [
+    {
+      "src": "./icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "./icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}
