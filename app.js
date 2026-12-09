@@ -13,6 +13,14 @@ const components = [
 ];
 const foodColumns = ["품목명", "생산지역", ...components.map(c => c.column), "원문단위", "발표연도", "산정범위", "자료명", "표쪽", "출처URL"];
 const productColumns = ["회사", "모델명", "인증연도", "기준단위", "인증값", "지표단위", "자료명", "출처URL", "수치표URL"];
+
+const scenarioColumns = [
+  "scenario",
+  "direct_m3_day",
+  "power_kwh_day",
+  "water_l_kwh"
+];
+
 let foods = [];
 let products = [];
 
@@ -158,6 +166,301 @@ async function loadProducts() {
   }
 }
 
+// 1. 시나리오 입력값 검증
+function scenarioNumber(raw, label) {
+  if (raw == null || raw.trim() === "") {
+    throw new Error(label + "에 빈칸이 있습니다.");
+  }
+
+  const value = coefficient(raw.trim(), label);
+
+  if (value === null || !Number.isFinite(value) || value < 0) {
+    throw new Error(label + "에는 0 이상의 숫자를 입력해 주세요.");
+  }
+
+  return value;
+}
+
+
+// 2. 시나리오 결과 표 출력
+function showScenarios(rows) {
+  const tbody = byId("scenario-body");
+
+  tbody.replaceChildren();
+
+  for (const row of rows) {
+    const tr = document.createElement("tr");
+
+    const values = [
+      row.scenario,
+      precise.format(row.D),
+      precise.format(row.I),
+      precise.format(row.T)
+    ];
+
+    values.forEach((value, index) => {
+      const td = document.createElement("td");
+
+      td.textContent = value;
+      td.style.padding = "8px";
+      td.style.textAlign = index === 0 ? "left" : "right";
+
+      tr.appendChild(td);
+    });
+
+    tbody.appendChild(tr);
+  }
+
+  drawScenarioChart(rows);
+}
+
+
+// 3. SVG 누적 막대그래프 출력
+function drawScenarioChart(rows) {
+  const svg = byId("scenario-chart");
+  const ns = "http://www.w3.org/2000/svg";
+
+  svg.replaceChildren();
+
+  const width = 600;
+  const height = 340;
+
+  const left = 65;
+  const right = 20;
+  const top = 35;
+  const bottom = 65;
+
+  const plotWidth = width - left - right;
+  const plotHeight = height - top - bottom;
+  const baseY = top + plotHeight;
+
+  const maxTotal = Math.max(...rows.map(row => row.T));
+
+  // 모든 소비량이 0이어도 계산 가능하도록 설정
+  const maxY = maxTotal > 0 ? maxTotal : 1;
+
+  const scaleY = value =>
+    baseY - (value / maxY) * plotHeight;
+
+  const slotWidth = plotWidth / rows.length;
+  const barWidth = Math.min(90, slotWidth * 0.55);
+
+  // SVG 요소 생성 함수
+  function add(tag, attrs, text) {
+    const element = document.createElementNS(ns, tag);
+
+    for (const [key, value] of Object.entries(attrs)) {
+      element.setAttribute(key, String(value));
+    }
+
+    if (text !== undefined) {
+      element.textContent = text;
+    }
+
+    svg.appendChild(element);
+    return element;
+  }
+
+  // 세로축 단위
+  add("text", {
+    x: 10,
+    y: 18,
+    fill: "currentColor",
+    "font-size": 13
+  }, "m³/일");
+
+  // 눈금 및 가로 격자선
+  for (let i = 0; i <= 5; i++) {
+    const value = maxY * (i / 5);
+    const y = scaleY(value);
+
+    add("line", {
+      x1: left,
+      y1: y,
+      x2: width - right,
+      y2: y,
+      stroke: "currentColor",
+      "stroke-opacity": 0.15
+    });
+
+    add("text", {
+      x: left - 10,
+      y: y + 4,
+      fill: "currentColor",
+      "font-size": 12,
+      "text-anchor": "end"
+    }, precise.format(value));
+  }
+
+  // 세로축
+  add("line", {
+    x1: left,
+    y1: top,
+    x2: left,
+    y2: baseY,
+    stroke: "currentColor"
+  });
+
+  // 가로축
+  add("line", {
+    x1: left,
+    y1: baseY,
+    x2: width - right,
+    y2: baseY,
+    stroke: "currentColor"
+  });
+
+  // 시나리오별 누적 막대
+  rows.forEach((row, index) => {
+    const centerX =
+      left + slotWidth * (index + 0.5);
+
+    const x = centerX - barWidth / 2;
+
+    const directHeight =
+      (row.D / maxY) * plotHeight;
+
+    const indirectHeight =
+      (row.I / maxY) * plotHeight;
+
+    // 직접 소비 D: 아래쪽 막대
+    add("rect", {
+      x: x,
+      y: scaleY(row.D),
+      width: barWidth,
+      height: directHeight,
+      fill: "#327bb5"
+    });
+
+    // 간접 소비 I: 위쪽 막대
+    add("rect", {
+      x: x,
+      y: scaleY(row.T),
+      width: barWidth,
+      height: indirectHeight,
+      fill: "#369c80"
+    });
+
+    // 직접 소비량 숫자
+    if (directHeight >= 22) {
+      add("text", {
+        x: centerX,
+        y: baseY - directHeight / 2 + 4,
+        fill: "white",
+        "font-size": 13,
+        "text-anchor": "middle"
+      }, precise.format(row.D));
+    }
+
+    // 간접 소비량 숫자
+    if (indirectHeight >= 22) {
+      add("text", {
+        x: centerX,
+        y: scaleY(row.T) + indirectHeight / 2 + 4,
+        fill: "white",
+        "font-size": 13,
+        "text-anchor": "middle"
+      }, precise.format(row.I));
+    }
+
+    // 막대 위 총 소비량 T
+    add("text", {
+      x: centerX,
+      y: scaleY(row.T) - 8,
+      fill: "currentColor",
+      "font-size": 14,
+      "font-weight": "bold",
+      "text-anchor": "middle"
+    }, precise.format(row.T));
+
+    // 가로축 시나리오 이름
+    add("text", {
+      x: centerX,
+      y: baseY + 22,
+      fill: "currentColor",
+      "font-size": 12,
+      "text-anchor": "middle"
+    }, row.scenario);
+  });
+}
+
+
+// 4. CSV 불러오기 및 물 소비량 계산
+async function loadScenarios() {
+  byId("scenario-results").hidden = true;
+  byId("scenario-load").hidden = false;
+
+  put("scenario-load", "시나리오 자료를 불러오는 중입니다.");
+
+  try {
+    const raw = await readTable(
+      "./data/scenarios.csv",
+      scenarioColumns
+    );
+
+    const rows = raw.map((row, index) => {
+      const label = "시나리오 " + (index + 1) + "행";
+      const scenario = row.scenario.trim();
+
+      if (scenario === "") {
+        throw new Error(label + "의 이름이 비어 있습니다.");
+      }
+
+      const D = scenarioNumber(
+        row.direct_m3_day,
+        label + " 직접 소비량"
+      );
+
+      const E = scenarioNumber(
+        row.power_kwh_day,
+        label + " 구매 전력량"
+      );
+
+      const c = scenarioNumber(
+        row.water_l_kwh,
+        label + " 전력 물 소비계수"
+      );
+
+      // 간접 소비량 (m³/일)
+      const I = E * c / 1000;
+
+      // 총 소비량 (m³/일)
+      const T = D + I;
+
+      if (!Number.isFinite(I) || !Number.isFinite(T)) {
+        throw new Error(label + "의 계산 범위를 초과했습니다.");
+      }
+
+      return {
+        scenario,
+        D,
+        E,
+        c,
+        I,
+        T
+      };
+    });
+
+    showScenarios(rows);
+
+    byId("scenario-results").hidden = false;
+    byId("scenario-load").hidden = true;
+
+  } catch (error) {
+    byId("scenario-body").replaceChildren();
+    byId("scenario-chart").replaceChildren();
+
+    byId("scenario-results").hidden = true;
+    byId("scenario-load").hidden = false;
+
+    put(
+      "scenario-load",
+      "시나리오 입력 오류: " + error.message
+    );
+  }
+}
+
+
 const tabs = [byId("tab-food"), byId("tab-industry")];
 function activate(index) {
   tabs.forEach((tab, i) => {
@@ -209,3 +512,4 @@ byId("product-select").addEventListener("change", showProduct);
 byId("quantity").addEventListener("input", showProduct);
 loadFoods();
 loadProducts();
+loadScenarios();
